@@ -1,0 +1,9 @@
+{
+    "geode": "6.2.0",
+    "gd": { "win": "2.2091", "android": "2.2091", "mac": "2.2091" },
+    "id": "local.quicklaunch",
+    "name": "Quick Launch",
+    "version": "v1.0.0",
+    "developer": "local",
+    "description": "Opens a level or profile given at launch."
+}

@@ -1,0 +1,6 @@
+{
+  "name": "quicklaunch",
+  "private": true,
+  "repository": "https://github.com/FriedKemono/quicklaunch.git",
+  "scripts": { "ship": "node scripts/ship.js" }
+}
