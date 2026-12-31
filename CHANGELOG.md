@@ -1,0 +1,7 @@
+# Changelog
+
+## 1.0.1 (31-12-2026)
+- Opens a level or profile sent while the game is running. In a level or the editor it waits until you leave.
+
+## 1.0.0 (31-12-2026)
+- Opens a level or profile given at launch.

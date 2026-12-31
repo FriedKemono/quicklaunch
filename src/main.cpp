@@ -1,5 +1,9 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
+#include <Geode/modify/CCScheduler.hpp>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #ifdef GEODE_IS_ANDROID
 #include <Geode/cocos/platform/android/jni/JniHelper.h>
 #endif
@@ -63,9 +67,10 @@ static int readTarget(std::string const& name) {
     return std::max(id, 0);
 }
 
-static bool onMainMenu() {
+// never take the player out of a level or the editor, and never interrupt a transition
+static bool canOpen() {
     auto scene = CCDirector::get()->getRunningScene();
-    return scene && scene->getChildByType<MenuLayer>(0);
+    return scene && !typeinfo_cast<CCTransitionScene*>(scene) && !PlayLayer::get() && !LevelEditorLayer::get();
 }
 
 static void showLevel(GJGameLevel* level) {
@@ -79,8 +84,8 @@ class LevelFetcher : public LevelManagerDelegate {
         auto manager = GameLevelManager::get();
         if (manager->m_levelManagerDelegate != this) return;
         manager->m_levelManagerDelegate = nullptr;
-        // the player already went somewhere else
-        if (!onMainMenu()) return;
+        // the player started a level or the editor meanwhile
+        if (!canOpen()) return;
 
         if (levels) {
             for (auto level : CCArrayExt<GJGameLevel*>(levels)) {
@@ -98,6 +103,8 @@ class LevelFetcher : public LevelManagerDelegate {
 public:
     void open(int id) {
         auto manager = GameLevelManager::get();
+        // drop an earlier search that has not answered yet
+        if (manager->m_levelManagerDelegate == this) manager->m_levelManagerDelegate = nullptr;
         // use the saved copy if there is one, so progress is kept
         if (auto saved = manager->getSavedLevel(id)) return showLevel(saved);
 
@@ -109,9 +116,58 @@ public:
 
 static LevelFetcher s_fetcher;
 
+static bool s_menuReady = false;
+
+// A request sent while the game is running: "level ID" or "profile ID" in a small file in the mods folder
+static std::string s_kind;
+static int s_id = 0;
+
+static void readRequest() {
+    std::error_code error;
+    auto path = dirs::getModsDir() / "local.quicklaunch.request";
+    auto written = std::filesystem::last_write_time(path, error);
+    if (error) return;
+    auto age = std::filesystem::file_time_type::clock::now() - written;
+
+    std::string kind;
+    int id = 0;
+    {
+        std::ifstream file(path);
+        file >> kind >> id;
+    }
+    std::filesystem::remove(path, error); // removing it tells the app it was received
+    if (age > std::chrono::seconds(30) || id <= 0 || (kind != "level" && kind != "profile")) return;
+
+    s_kind = kind;
+    s_id = id;
+    if (PlayLayer::get() || LevelEditorLayer::get()) {
+        Notification::create("Quick Launch: opens when you leave this level", NotificationIcon::Info)->show();
+    }
+}
+
+class $modify(QuickLaunchScheduler, CCScheduler) {
+    void update(float dt) {
+        CCScheduler::update(dt);
+
+        static float s_wait = 0.f;
+        s_wait += dt;
+        if (!s_menuReady || s_wait < .5f) return;
+        s_wait = 0.f;
+
+        readRequest();
+        if (s_id <= 0 || !canOpen()) return;
+
+        auto id = std::exchange(s_id, 0);
+        if (s_kind == "level") s_fetcher.open(id);
+        else ProfilePage::create(id, false)->show();
+    }
+};
+
 class $modify(QuickLaunchMenu, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
+
+        s_menuReady = true;
 
         static bool s_done = false;
         if (!s_done) {

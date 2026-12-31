@@ -1,5 +1,8 @@
 # Quick Launch
 
+## While the game is running
+AREDL Desktop can send a level or profile to the running game. In a level or the editor it opens after you leave.
+
 ## Release
 Raise `version` in `mod.json`, then run `npm run ship`. GitHub builds the mod and publishes a release with the `.geode` file.
 
