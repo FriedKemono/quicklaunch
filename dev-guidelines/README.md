@@ -30,6 +30,11 @@ Changing any of these also needs a change in the app:
 - Arguments `--geode:local.quicklaunch.level=ID` and `--geode:local.quicklaunch.profile=ID`
 - Public repo `FriedKemono/quicklaunch`, release tag `vX.Y.Z`, one `.geode` file attached to the release
 
+## Build pitfalls (read before writing C++)
+- **Geode paths are not `std::filesystem::path`.** `dirs::getModsDir()` and other Geode folder functions return `asp::fs::Path`, which `std::filesystem` and `std::ifstream` do not accept (this broke the 1.0.1 build). Convert first: `std::filesystem::path(dirs::getModsDir().native())`.
+- **Check types, not only names.** Before using a Geode function, read its declaration (return and parameter types) in the SDK version in `mod.json`. That a function exists does not mean its result fits a standard function.
+- **If it was not compiled, say so**, and list each Geode call that was added. When a build fails, work from the compiler's `error:` lines; warnings from Geode's own files can be ignored.
+
 ## Rules for every change
 1. Change only what is asked. Keep the code short and follow the style already there.
 2. Keep Windows, Mac and Android building. Platform code goes inside `GEODE_IS_…` guards.

@@ -124,7 +124,8 @@ static int s_id = 0;
 
 static void readRequest() {
     std::error_code error;
-    auto path = dirs::getModsDir() / "local.quicklaunch.request";
+    // Geode’s path type is not a std::filesystem::path, so convert it through its native string
+    auto path = std::filesystem::path(dirs::getModsDir().native()) / "local.quicklaunch.request";
     auto written = std::filesystem::last_write_time(path, error);
     if (error) return;
     auto age = std::filesystem::file_time_type::clock::now() - written;
