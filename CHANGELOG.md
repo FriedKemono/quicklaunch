@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.3 (31-12-2026)
+- Fixes a level opening without its name and creator.
+
 ## 1.0.2 (31-12-2026)
 - Fixes the build of 1.0.1, which was never released.
 

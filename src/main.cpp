@@ -87,11 +87,19 @@ class LevelFetcher : public LevelManagerDelegate {
         // the player started a level or the editor meanwhile
         if (!canOpen()) return;
 
+        auto saved = manager->getSavedLevel(m_id);
         if (levels) {
             for (auto level : CCArrayExt<GJGameLevel*>(levels)) {
-                if (level->m_levelID.value() == m_id) return showLevel(level);
+                if (level->m_levelID.value() != m_id) continue;
+                if (!saved) return showLevel(level);
+                // keep the saved copy (it has the progress) and fill in what it was missing
+                if (saved->m_levelName.empty()) saved->m_levelName = level->m_levelName;
+                if (saved->m_creatorName.empty()) saved->m_creatorName = level->m_creatorName;
+                return showLevel(saved);
             }
         }
+        // offline, or no longer listed: the saved copy is better than nothing
+        if (saved) return showLevel(saved);
         Notification::create("Quick Launch: level not found", NotificationIcon::Error)->show();
     }
 
@@ -105,8 +113,9 @@ public:
         auto manager = GameLevelManager::get();
         // drop an earlier search that has not answered yet
         if (manager->m_levelManagerDelegate == this) manager->m_levelManagerDelegate = nullptr;
-        // use the saved copy if there is one, so progress is kept
-        if (auto saved = manager->getSavedLevel(id)) return showLevel(saved);
+        // use the saved copy if it is complete, so progress is kept; some saved copies lack the name or creator
+        auto saved = manager->getSavedLevel(id);
+        if (saved && !saved->m_levelName.empty() && !saved->m_creatorName.empty()) return showLevel(saved);
 
         m_id = id;
         manager->m_levelManagerDelegate = this;
